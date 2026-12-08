@@ -249,14 +249,14 @@ rendering.macro.webBrowserLanguage.endDate=End date
 
 ## Country
 analytics.country.header.rowEvolution=Evolution
-analytics.country.header.country=Language
+analytics.country.header.country=Country
 analytics.country.header.country.hint=The name of the country.
 analytics.country.header.timeSpent=Time spent
 analytics.country.header.timeSpent.hint=The time that the user from this country have spent on the website.
 analytics.country.header.userActions=Actions
 analytics.country.header.userActions.hint=The total number of actions performed on the website by users of this country.
 analytics.country.header.visits=Visits
-analytics.country.header.visits.hint=Number of visits that came from the language.
+analytics.country.header.visits.hint=Number of visits that came from the country.
 analytics.country.parameter.label.endDate=End time of the date interval used for this macro
 analytics.country.parameter.label.startDate=Start time of the date interval used for this macro
 rendering.macro.country.description=Shows which country your visitors connected from when accessing your website.
