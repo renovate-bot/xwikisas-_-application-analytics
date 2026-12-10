@@ -92,7 +92,7 @@
       #set ($segmentsName = ['operatingSystemName', 'browserName', 'resolution'])
       #set ($segmentParts = [])
       #foreach ($i in [0..2])
-        #set ($currentSegment = $segmentsName.get($i) + '==' + $values.get($i))
+        #set ($currentSegment = $segmentsName.get($i) + '==' + $escapetool.url($values.get($i)))
         #set ($discard = $segmentParts.add($currentSegment))
       #end
       #set ($segment = $stringtool.join($segmentParts, ';'))

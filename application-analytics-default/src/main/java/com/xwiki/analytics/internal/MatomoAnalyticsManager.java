@@ -28,7 +28,6 @@ import javax.inject.Inject;
 import javax.inject.Named;
 import javax.inject.Provider;
 import javax.inject.Singleton;
-import javax.ws.rs.core.UriBuilder;
 
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.http.client.methods.CloseableHttpResponse;
@@ -149,12 +148,7 @@ public class MatomoAnalyticsManager implements AnalyticsManager
      */
     private URI buildURI(Map<String, String> parameterList)
     {
-        UriBuilder uriBuilder = UriBuilder.fromUri(configuration.getRequestAddress()).path("index.php");
-
-        for (Map.Entry<String, String> entry : parameterList.entrySet()) {
-            uriBuilder.queryParam(entry.getKey(), entry.getValue());
-        }
-        return uriBuilder.build();
+        return MatomoURIBuilder.build(configuration.getRequestAddress(), parameterList);
     }
 
     /**

@@ -27,7 +27,6 @@ import java.time.temporal.ChronoField;
 import java.util.Map;
 
 import javax.inject.Inject;
-import javax.ws.rs.core.UriBuilder;
 
 import org.apache.http.client.methods.CloseableHttpResponse;
 import org.apache.http.client.methods.HttpGet;
@@ -40,6 +39,7 @@ import com.xwiki.analytics.Aggregator;
 import com.xwiki.analytics.configuration.AggregatorConfiguration;
 import com.xwiki.analytics.configuration.AnalyticsConfiguration;
 import com.xwiki.analytics.internal.HttpClientBuilderFactory;
+import com.xwiki.analytics.internal.MatomoURIBuilder;
 
 /**
  * Provides common behavior for all the aggregators.
@@ -133,11 +133,6 @@ public abstract class AbstractAggregator implements Aggregator
      */
     protected URI buildBaseURI(String baseURI, Map<String, String> parameters)
     {
-        UriBuilder uriBuilder = UriBuilder.fromUri(baseURI).path("index.php");
-
-        for (Map.Entry<String, String> entry : parameters.entrySet()) {
-            uriBuilder.queryParam(entry.getKey(), entry.getValue());
-        }
-        return uriBuilder.build();
+        return MatomoURIBuilder.build(baseURI, parameters);
     }
 }

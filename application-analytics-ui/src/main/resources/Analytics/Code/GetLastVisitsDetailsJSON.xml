@@ -42,7 +42,8 @@
   #if (!$enabled)
     #jsonResponse({'status': 'trackingDisabled'})
   #else
-    #set ($segment = "pageUrl==$request.pageUrl")
+    ## The value of a Matomo segment condition must be URL-encoded, otherwise it could add other conditions.
+    #set ($segment = "pageUrl==$escapetool.url($request.pageUrl)")
     #set ($parameters = {
       'module': 'API',
       'method': 'Live.getLastVisitsDetails',
