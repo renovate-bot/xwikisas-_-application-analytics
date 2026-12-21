@@ -27,7 +27,7 @@ import org.xwiki.stability.Unstable;
 import javax.inject.Singleton;
 
 /**
- * Simple factory for creating a HttpClient to help testing.
+ * Factory for creating the HttpClient used to communicate with Matomo.
  *
  * @version  $Id$
  * @since 1.0
@@ -38,12 +38,16 @@ import javax.inject.Singleton;
 public class HttpClientBuilderFactory
 {
     /**
-     * Creates a HttpClient.
+     * Creates a HttpClient that uses the JVM system properties, like the rest of XWiki. In particular, the requests
+     * go through the proxy configured with the standard {@code http.proxyHost}, {@code http.proxyPort},
+     * {@code https.proxyHost}, {@code https.proxyPort} and {@code http.nonProxyHosts} properties (and
+     * {@code http.proxyUser}, {@code http.proxyPassword}, {@code https.proxyUser}, {@code https.proxyPassword} when
+     * the proxy requires authentication).
      *
      * @return a new HttpClient
      */
     public CloseableHttpClient create()
     {
-        return HttpClients.createDefault();
+        return HttpClients.createSystem();
     }
 }
