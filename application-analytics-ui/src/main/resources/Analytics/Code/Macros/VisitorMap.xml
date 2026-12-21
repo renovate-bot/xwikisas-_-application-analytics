@@ -1,0 +1,1113 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<!--
+ * See the NOTICE file distributed with this work for additional
+ * information regarding copyright ownership.
+ *
+ * This is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as
+ * published by the Free Software Foundation; either version 2.1 of
+ * the License, or (at your option) any later version.
+ *
+ * This software is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this software; if not, write to the Free
+ * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
+ * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
+-->
+
+<xwikidoc version="1.5" reference="Analytics.Code.Macros.VisitorMap" locale="">
+  <web>Analytics.Code.Macros</web>
+  <name>VisitorMap</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>VisitorMap</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content>{{analyticsFilter/}}
+
+{{visitorMap/}}</content>
+  <object>
+    <name>Analytics.Code.Macros.VisitorMap</name>
+    <number>0</number>
+    <className>XWiki.JavaScriptExtension</className>
+    <guid>12df38bd-0e14-4fba-852b-7e46f17c5d86</guid>
+    <class>
+      <name>XWiki.JavaScriptExtension</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <cache>
+        <cache>0</cache>
+        <defaultValue>long</defaultValue>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>cache</name>
+        <number>5</number>
+        <prettyName>Caching policy</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>long|short|default|forbid</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </cache>
+      <code>
+        <contenttype>PureText</contenttype>
+        <disabled>0</disabled>
+        <editor>PureText</editor>
+        <name>code</name>
+        <number>2</number>
+        <prettyName>Code</prettyName>
+        <restricted>0</restricted>
+        <rows>20</rows>
+        <size>50</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </code>
+      <name>
+        <disabled>0</disabled>
+        <name>name</name>
+        <number>1</number>
+        <prettyName>Name</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </name>
+      <parse>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType>yesno</displayType>
+        <name>parse</name>
+        <number>4</number>
+        <prettyName>Parse content</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </parse>
+      <use>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>use</name>
+        <number>3</number>
+        <prettyName>Use this extension</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>currentPage|onDemand|always</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </use>
+    </class>
+    <property>
+      <cache>long</cache>
+    </property>
+    <property>
+      <code>define('analytics-visitor-map-messages', {
+  prefix: 'analytics.visitorMap.',
+  keys: [
+    'metric.visits',
+    'metric.actions',
+    'metric.timeSpent',
+    'error.data',
+    'error.map',
+    'summary.world',
+    'summary.country',
+    'summary.unknownCountry',
+    'summary.unknownRegion',
+    'tooltip'
+  ]
+});
+
+require(['jquery', 'xwiki-l10n!analytics-visitor-map-messages'], function($, l10n) {
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const WORLD_LAYER = 'countries';
+  const COUNTRY_LAYER = 'regions';
+  const REGION_KEYS = {SVN: 'region', GBR: 'region', ESP: 'fips-', ITA: 'p', USA: 'p', CAN: 'p'};
+  const COLOR_MIN = [207, 223, 240];
+  const COLOR_MAX = [47, 111, 175];
+  const SELECTORS = {
+    map: '.analyticsVisitorMap',
+    metric: '.analyticsVisitorMapMetric',
+    back: '.analyticsVisitorMapBack',
+    title: '.analyticsVisitorMapTitle',
+    summary: '.analyticsVisitorMapSummary',
+    canvas: '.analyticsVisitorMapCanvas',
+    legend: '.analyticsVisitorMapLegend',
+    error: '.analyticsVisitorMapError',
+    action: '.analyticsVisitorMapAction',
+    modal: '.analyticsVisitorMapModal'
+  };
+
+  const maps = {};
+  function padding(value) {
+    return String(value).padStart(2, '0');
+  }
+
+  function formatValue(value, metric) {
+    if (metric === 'timeSpent') {
+      const hours = Math.floor(value / 3600);
+      const minutes = Math.floor((value % 3600) / 60);
+      return `${hours}:${padding(minutes)}:${padding(value % 60)}`;
+    }
+    return Number(value).toLocaleString();
+  }
+
+  function color(value, max) {
+    // Use a square root scale, otherwise a single country with many visits makes all the others look the same.
+    const ratio = max &gt; 0 ? Math.sqrt(value / max) : 0;
+    const rgb = COLOR_MIN.map(function(min, index) {
+      return Math.round(min + (COLOR_MAX[index] - min) * ratio);
+    });
+    return `rgb(${rgb.join(',')})`;
+  }
+
+  function createElement(name, attributes) {
+    const element = document.createElementNS(SVG_NS, name);
+    Object.entries(attributes || {}).forEach(function([key, value]) {
+      element.setAttribute(key, value);
+    });
+    return element;
+  }
+
+  function getMap(url, name) {
+    if (!maps[name]) {
+      maps[name] = Promise.resolve($.getJSON(url, {map: name})).catch(function(error) {
+        // Don't cache the failures.
+        delete maps[name];
+        throw error;
+      });
+    }
+    return maps[name];
+  }
+
+  function getRegionCode(path, iso3) {
+    const key = REGION_KEYS[iso3] || 'fips';
+    const value = path.data[key] || '';
+    return (key.startsWith('fips') ? value.slice(2) : value).toUpperCase();
+  }
+
+  function getCountryCode(path) {
+    return path.data.iso;
+  }
+
+  /**
+   * Recent Matomo versions use ISO 3166-2 region codes.
+   */
+  function getISORegionCode(path) {
+    return (path.data.p || '').toUpperCase();
+  }
+
+  /**
+   * @param paths the shapes of the map
+   * @param code the code to look for
+   * @param getPathCode computes the code of a shape, called with the shape and the iso3 parameter
+   * @param iso3 the ISO 3166-1 alpha-3 code of the displayed country, if needed by getPathCode
+   * @return the first shape whose code is the given one
+   */
+  function findPathByCode(paths, code, getPathCode, iso3) {
+    return paths.find(function(path) {
+      return getPathCode(path, iso3) === code;
+    });
+  }
+
+  function findPath(paths, row, iso3) {
+    if (!iso3) {
+      return findPathByCode(paths, row.iso3, getCountryCode);
+    }
+    const code = String(row.code || '').toUpperCase();
+    if (!code) {
+      return undefined;
+    }
+    return findPathByCode(paths, code, getRegionCode, iso3) || findPathByCode(paths, code, getISORegionCode);
+  }
+
+  class VisitorMap {
+    constructor(container) {
+      this.container = container;
+      this.url = container.data('requestPageUrl');
+      this.requestNumber = 0;
+      this.metric = container.find(SELECTORS.metric);
+      this.back = container.find(SELECTORS.back);
+      const self = this;
+      this.metric.on('change', function() {
+        self.render();
+      });
+      this.back.on('click', function() {
+        self.show('');
+      });
+      container.data('visitorMap', this);
+    }
+
+    show(country) {
+      const requestNumber = ++this.requestNumber;
+      this.country = country || '';
+      this.data = null;
+      this.container.find(SELECTORS.canvas).empty().addClass('loading');
+      this.container.find(SELECTORS.summary).empty();
+      this.container.find(SELECTORS.legend).empty();
+      this.container.find(SELECTORS.title).text('');
+      this.container.find(SELECTORS.error).addClass('hidden').empty();
+      this.back.toggleClass('hidden', !this.country);
+      const self = this;
+      let dataLoaded = false;
+      Promise.resolve($.getJSON(this.url, {date: this.container.data('date'), country: this.country}))
+        .then(function(data) {
+          dataLoaded = true;
+          const mapName = self.country ? data.country.iso3 : 'world';
+          return getMap(self.url, mapName).then(function(map) {
+            return [data, map];
+          });
+        })
+        .then(function([data, map]) {
+          if (requestNumber === self.requestNumber) {
+            self.data = data;
+            self.map = map;
+            self.render();
+          }
+        })
+        .catch(function(error) {
+          if (requestNumber === self.requestNumber) {
+            const serverError = error.responseJSON &amp;&amp; error.responseJSON.error;
+            self.showError(dataLoaded ? l10n.get('error.map') : (serverError || l10n.get('error.data')));
+          }
+        });
+    }
+
+    showError(message) {
+      this.container.find(SELECTORS.canvas).removeClass('loading');
+      this.container.find(SELECTORS.error).text(message).removeClass('hidden');
+    }
+
+    render() {
+      if (!this.data) {
+        return;
+      }
+      const metric = this.metric.val();
+      const iso3 = this.country ? this.data.country.iso3 : '';
+      const dataLayer = this.country ? COUNTRY_LAYER : WORLD_LAYER;
+      const dataPaths = this.map.layers[dataLayer] || [];
+
+      // Match the rows returned by Matomo with the shapes of the map.
+      const rowsByPath = new Map();
+      let located = 0;
+      this.data.rows.forEach(function(row) {
+        const path = findPath(dataPaths, row, iso3);
+        if (path) {
+          const existing = rowsByPath.get(path);
+          rowsByPath.set(path, existing ? {
+            name: existing.name,
+            code: existing.code,
+            visits: existing.visits + row.visits,
+            actions: existing.actions + row.actions,
+            timeSpent: existing.timeSpent + row.timeSpent
+          } : row);
+          located += row[metric];
+        }
+      });
+      const max = Math.max(0, ...Array.from(rowsByPath.values(), function(row) {
+        return row[metric];
+      }));
+
+      const svg = createElement('svg', {
+        viewBox: this.map.viewBox,
+        role: 'img',
+        'aria-label': this.container.find(SELECTORS.summary).text()
+      });
+      const self = this;
+      Object.entries(this.map.layers).forEach(function([layer, paths]) {
+        const isDataLayer = layer === dataLayer;
+        const group = createElement('g', {
+          'class': isDataLayer ? 'analyticsVisitorMapData' : 'analyticsVisitorMapContext'
+        });
+        paths.forEach(function(path) {
+          group.appendChild(self.createPath(path, isDataLayer ? rowsByPath.get(path) : null, metric, max));
+        });
+        svg.appendChild(group);
+      });
+
+      this.container.find(SELECTORS.canvas).removeClass('loading').empty().append(svg);
+      this.renderSummary(metric, located);
+      this.renderLegend(metric, max);
+    }
+
+    createPath(path, row, metric, max) {
+      const element = createElement('path', {d: path.d});
+      const title = createElement('title');
+      const name = row ? row.name : (path.data.name || '');
+      if (row) {
+        element.style.fill = color(row[metric], max);
+        title.textContent = l10n.get('tooltip', name, `${formatValue(row[metric], metric)} `
+          + `${l10n.get('metric.' + metric).toLowerCase()}`);
+        if (!this.country) {
+          // Show the regions of the country on click.
+          element.classList.add('analyticsVisitorMapClickable');
+          element.setAttribute('tabindex', '0');
+          element.setAttribute('role', 'button');
+          const self = this;
+          element.addEventListener('click', function() {
+            self.show(row.code);
+          });
+          element.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              self.show(row.code);
+            }
+          });
+        }
+      } else {
+        title.textContent = name;
+      }
+      element.appendChild(title);
+      return element;
+    }
+
+    renderSummary(metric, located) {
+      const metricLabel = l10n.get('metric.' + metric);
+      let summary;
+      let unknown;
+      if (this.country) {
+        const country = this.data.country;
+        this.container.find(SELECTORS.title).text(country.name);
+        summary = l10n.get('summary.country', formatValue(country[metric], metric), country.name, metricLabel);
+        const unlocated = country[metric] - located;
+        unknown = unlocated &gt; 0 ? l10n.get('summary.unknownRegion', formatValue(unlocated, metric)) : '';
+      } else {
+        summary = l10n.get('summary.world', formatValue(this.data.total[metric], metric), metricLabel);
+        const unlocated = this.data.unknown[metric];
+        unknown = unlocated &gt; 0 ? l10n.get('summary.unknownCountry', formatValue(unlocated, metric)) : '';
+      }
+      const summaryElement = this.container.find(SELECTORS.summary).empty();
+      summaryElement.append($('&lt;strong&gt;&lt;/strong&gt;').text(summary));
+      if (unknown) {
+        summaryElement.append(' ', $('&lt;span class="text-muted"&gt;&lt;/span&gt;').text(unknown));
+      }
+      this.container.find(SELECTORS.canvas).find('svg').attr('aria-label', summaryElement.text());
+    }
+
+    renderLegend(metric, max) {
+      this.container.find(SELECTORS.legend).empty().append(
+        $('&lt;span&gt;&lt;/span&gt;').text(formatValue(0, metric)),
+        $('&lt;span class="analyticsVisitorMapLegendScale"&gt;&lt;/span&gt;'),
+        $('&lt;span&gt;&lt;/span&gt;').text(formatValue(max, metric))
+      );
+    }
+  }
+
+  function init(root) {
+    $(root).find(SELECTORS.map).addBack(SELECTORS.map).each(function() {
+      const container = $(this);
+      if (!container.data('visitorMap')) {
+        const visitorMap = new VisitorMap(container);
+        if (container.data('autoLoad') !== false) {
+          visitorMap.show(container.data('country'));
+        }
+      }
+    });
+  }
+
+
+  $(document).on('click', SELECTORS.action, function(event) {
+    event.preventDefault();
+    const action = $(this);
+    let liveData = action.closest('.xwiki-livedata');
+    if (!liveData.nextAll(SELECTORS.modal).length) {
+      liveData = action.closest('.liveData');
+    }
+    const modal = liveData.nextAll(SELECTORS.modal).first();
+    init(modal);
+    modal.modal('show');
+    modal.find(SELECTORS.map).data('visitorMap').show(action.data('country'));
+  });
+
+  $(document).on('xwiki:dom:updated', function(event, data) {
+    ((data &amp;&amp; data.elements) || []).forEach(function(element) {
+      init(element);
+    });
+  });
+  $(function() {
+    init(document.body);
+  });
+});</code>
+    </property>
+    <property>
+      <name/>
+    </property>
+    <property>
+      <parse>0</parse>
+    </property>
+    <property>
+      <use>onDemand</use>
+    </property>
+  </object>
+  <object>
+    <name>Analytics.Code.Macros.VisitorMap</name>
+    <number>0</number>
+    <className>XWiki.StyleSheetExtension</className>
+    <guid>e01cef13-d607-4a72-954e-5890afe210f9</guid>
+    <class>
+      <name>XWiki.StyleSheetExtension</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <cache>
+        <cache>0</cache>
+        <defaultValue>long</defaultValue>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>cache</name>
+        <number>5</number>
+        <prettyName>Caching policy</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>long|short|default|forbid</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </cache>
+      <code>
+        <contenttype>PureText</contenttype>
+        <disabled>0</disabled>
+        <editor>PureText</editor>
+        <name>code</name>
+        <number>2</number>
+        <prettyName>Code</prettyName>
+        <restricted>0</restricted>
+        <rows>20</rows>
+        <size>50</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </code>
+      <contentType>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>contentType</name>
+        <number>6</number>
+        <prettyName>Content Type</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>CSS|LESS</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </contentType>
+      <name>
+        <disabled>0</disabled>
+        <name>name</name>
+        <number>1</number>
+        <prettyName>Name</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </name>
+      <parse>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType>yesno</displayType>
+        <name>parse</name>
+        <number>4</number>
+        <prettyName>Parse content</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </parse>
+      <use>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>use</name>
+        <number>3</number>
+        <prettyName>Use this extension</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>currentPage|onDemand|always</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </use>
+    </class>
+    <property>
+      <cache>long</cache>
+    </property>
+    <property>
+      <code>.analyticsVisitorMapToolbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5em;
+  margin-bottom: .5em;
+}
+
+.analyticsVisitorMapToolbar .analyticsVisitorMapMetric {
+  margin-left: auto;
+  width: auto;
+}
+
+.analyticsVisitorMapCanvas.loading {
+  min-height: 200px;
+}
+
+.analyticsVisitorMapCanvas svg {
+  display: block;
+  height: auto;
+  max-height: 500px;
+  width: 100%;
+}
+
+.analyticsVisitorMapCanvas path {
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.analyticsVisitorMapData path {
+  fill: #eeeeee;
+  stroke: #ffffff;
+  stroke-width: .5px;
+}
+
+.analyticsVisitorMapContext path {
+  fill: #f7f7f7;
+  stroke: #dddddd;
+  stroke-width: .5px;
+}
+
+.analyticsVisitorMapData path.analyticsVisitorMapClickable {
+  cursor: pointer;
+}
+
+.analyticsVisitorMapData path.analyticsVisitorMapClickable:hover,
+.analyticsVisitorMapData path.analyticsVisitorMapClickable:focus {
+  outline: none;
+  stroke: #333333;
+  stroke-width: 1.5px;
+}
+
+.analyticsVisitorMapLegend {
+  align-items: center;
+  display: flex;
+  font-size: smaller;
+  gap: .5em;
+  margin-top: .5em;
+}
+
+.analyticsVisitorMapLegendScale {
+  background: linear-gradient(to right, rgb(207, 223, 240), rgb(47, 111, 175));
+  flex: 0 1 200px;
+  height: .75em;
+}
+
+.analyticsCountryActions {
+  display: flex;
+  justify-content: center;
+}</code>
+    </property>
+    <property>
+      <contentType/>
+    </property>
+    <property>
+      <name/>
+    </property>
+    <property>
+      <parse/>
+    </property>
+    <property>
+      <use/>
+    </property>
+  </object>
+  <object>
+    <name>Analytics.Code.Macros.VisitorMap</name>
+    <number>0</number>
+    <className>XWiki.WikiMacroClass</className>
+    <guid>46dd0878-b9aa-4314-8106-cacc67508d19</guid>
+    <class>
+      <name>XWiki.WikiMacroClass</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <async_cached>
+        <defaultValue>0</defaultValue>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType/>
+        <name>async_cached</name>
+        <number>13</number>
+        <prettyName>Cached</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </async_cached>
+      <async_context>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>1</multiSelect>
+        <name>async_context</name>
+        <number>14</number>
+        <prettyName>Context elements</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator>, </separator>
+        <separators>|, </separators>
+        <size>5</size>
+        <unmodifiable>0</unmodifiable>
+        <values>action=Action|doc.reference=Document|doc.revision|icon.theme=Icon theme|locale=Language|rendering.defaultsyntax=Default syntax|rendering.restricted=Restricted|rendering.targetsyntax=Target syntax|request.base=Request base URL|request.cookies|request.headers|request.parameters=Request parameters|request.remoteAddr|request.session|request.url=Request URL|request.wiki=Request wiki|sheet|user=User|wiki=Wiki</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </async_context>
+      <async_enabled>
+        <defaultValue>0</defaultValue>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType/>
+        <name>async_enabled</name>
+        <number>12</number>
+        <prettyName>Asynchronous rendering</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </async_enabled>
+      <code>
+        <disabled>0</disabled>
+        <editor>Text</editor>
+        <name>code</name>
+        <number>10</number>
+        <prettyName>Macro code</prettyName>
+        <restricted>0</restricted>
+        <rows>20</rows>
+        <size>40</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </code>
+      <contentDescription>
+        <contenttype>PureText</contenttype>
+        <disabled>0</disabled>
+        <editor>PureText</editor>
+        <name>contentDescription</name>
+        <number>9</number>
+        <prettyName>Content description (Not applicable for "No content" type)</prettyName>
+        <restricted>0</restricted>
+        <rows>5</rows>
+        <size>40</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </contentDescription>
+      <contentJavaType>
+        <cache>0</cache>
+        <defaultValue>Unknown</defaultValue>
+        <disabled>0</disabled>
+        <displayType>input</displayType>
+        <freeText>allowed</freeText>
+        <largeStorage>1</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>contentJavaType</name>
+        <number>8</number>
+        <picker>1</picker>
+        <prettyName>Macro content type</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator>|</separator>
+        <separators>|</separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>Unknown|Wiki</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </contentJavaType>
+      <contentType>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>contentType</name>
+        <number>7</number>
+        <prettyName>Macro content availability</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator>|</separator>
+        <separators>|</separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>Optional|Mandatory|No content</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </contentType>
+      <defaultCategories>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>input</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>1</multiSelect>
+        <name>defaultCategories</name>
+        <number>4</number>
+        <prettyName>Default categories</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values/>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </defaultCategories>
+      <description>
+        <contenttype>PureText</contenttype>
+        <disabled>0</disabled>
+        <editor>PureText</editor>
+        <name>description</name>
+        <number>3</number>
+        <prettyName>Macro description</prettyName>
+        <restricted>0</restricted>
+        <rows>5</rows>
+        <size>40</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </description>
+      <id>
+        <disabled>0</disabled>
+        <name>id</name>
+        <number>1</number>
+        <prettyName>Macro id</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </id>
+      <name>
+        <disabled>0</disabled>
+        <name>name</name>
+        <number>2</number>
+        <prettyName>Macro name</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </name>
+      <priority>
+        <disabled>0</disabled>
+        <name>priority</name>
+        <number>11</number>
+        <numberType>integer</numberType>
+        <prettyName>Priority</prettyName>
+        <size>10</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.NumberClass</classType>
+      </priority>
+      <supportsInlineMode>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType>yesno</displayType>
+        <name>supportsInlineMode</name>
+        <number>5</number>
+        <prettyName>Supports inline mode</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </supportsInlineMode>
+      <visibility>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>visibility</name>
+        <number>6</number>
+        <prettyName>Macro visibility</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator>|</separator>
+        <separators>|</separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>Current User|Current Wiki|Global</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </visibility>
+    </class>
+    <property>
+      <async_cached>0</async_cached>
+    </property>
+    <property>
+      <async_context/>
+    </property>
+    <property>
+      <async_enabled>0</async_enabled>
+    </property>
+    <property>
+      <code>{{include reference='Analytics.Code.Macros.VelocityMacros'/}}
+
+{{velocity}}
+#macro(executeMacro)
+  #analytics_displayMacroTitle('Analytics.Code.Macros.VisitorMap', 'rendering.macro.visitorMap.description', 'rendering.macro.visitorMap.name')
+  #analytics_getDate()
+  #set ($discard = $xwiki.jsx.use('Analytics.Code.Macros.VisitorMap'))
+  #set ($discard = $xwiki.ssx.use('Analytics.Code.Macros.VisitorMap'))
+  {{html clean="false"}}
+  #analytics_visitorMap($date, '', true)
+  {{/html}}
+#end
+#if ($services.licensing.licensor.hasLicensureForEntity(
+  $services.model.createDocumentReference('', ['Analytics', 'Code'], 'ConfigurationClass')))
+  #if ($xwiki.hasAccessLevel('view', 'Analytics.WebHome'))
+    #if($xwiki.hasAccessLevel('view', 'Analytics.Code.Macros.VelocityMacros'))
+      #executeMacro()
+    #else
+      {{error}}{{translation key="analytics.incompletePemissions" /}}{{/error}}
+    #end
+  #else
+    {{error}}{{translation key="analytics.accessDenied" /}}{{/error}}
+  #end
+#else
+  {{missingLicenseMessage extensionName='analytics.extension.name' /}}
+#end
+{{/velocity}}</code>
+    </property>
+    <property>
+      <contentDescription/>
+    </property>
+    <property>
+      <contentJavaType/>
+    </property>
+    <property>
+      <contentType>No content</contentType>
+    </property>
+    <property>
+      <defaultCategories>
+        <value>Analytics</value>
+      </defaultCategories>
+    </property>
+    <property>
+      <description/>
+    </property>
+    <property>
+      <id>visitorMap</id>
+    </property>
+    <property>
+      <name>Visitor map</name>
+    </property>
+    <property>
+      <priority/>
+    </property>
+    <property>
+      <supportsInlineMode>0</supportsInlineMode>
+    </property>
+    <property>
+      <visibility>Current Wiki</visibility>
+    </property>
+  </object>
+  <object>
+    <name>Analytics.Code.Macros.VisitorMap</name>
+    <number>0</number>
+    <className>XWiki.WikiMacroParameterClass</className>
+    <guid>56084bf0-3af7-4655-a0d2-3240fd68994f</guid>
+    <class>
+      <name>XWiki.WikiMacroParameterClass</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <defaultValue>
+        <disabled>0</disabled>
+        <name>defaultValue</name>
+        <number>4</number>
+        <prettyName>Parameter default value</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </defaultValue>
+      <description>
+        <disabled>0</disabled>
+        <name>description</name>
+        <number>2</number>
+        <prettyName>Parameter description</prettyName>
+        <restricted>0</restricted>
+        <rows>5</rows>
+        <size>40</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </description>
+      <mandatory>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType>yesno</displayType>
+        <name>mandatory</name>
+        <number>3</number>
+        <prettyName>Parameter mandatory</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </mandatory>
+      <name>
+        <disabled>0</disabled>
+        <name>name</name>
+        <number>1</number>
+        <prettyName>Parameter name</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </name>
+      <type>
+        <cache>0</cache>
+        <defaultValue>Unknown</defaultValue>
+        <disabled>0</disabled>
+        <displayType>input</displayType>
+        <freeText>allowed</freeText>
+        <largeStorage>1</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>type</name>
+        <number>5</number>
+        <picker>1</picker>
+        <prettyName>Parameter type</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator>|</separator>
+        <separators>|</separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>Unknown|Wiki</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </type>
+    </class>
+    <property>
+      <defaultValue/>
+    </property>
+    <property>
+      <description/>
+    </property>
+    <property>
+      <mandatory>0</mandatory>
+    </property>
+    <property>
+      <name>startDate</name>
+    </property>
+    <property>
+      <type>java.util.Date</type>
+    </property>
+  </object>
+  <object>
+    <name>Analytics.Code.Macros.VisitorMap</name>
+    <number>1</number>
+    <className>XWiki.WikiMacroParameterClass</className>
+    <guid>e06795f5-c702-45f9-9c1d-8aec70466650</guid>
+    <class>
+      <name>XWiki.WikiMacroParameterClass</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <defaultValue>
+        <disabled>0</disabled>
+        <name>defaultValue</name>
+        <number>4</number>
+        <prettyName>Parameter default value</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </defaultValue>
+      <description>
+        <disabled>0</disabled>
+        <name>description</name>
+        <number>2</number>
+        <prettyName>Parameter description</prettyName>
+        <restricted>0</restricted>
+        <rows>5</rows>
+        <size>40</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </description>
+      <mandatory>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType>yesno</displayType>
+        <name>mandatory</name>
+        <number>3</number>
+        <prettyName>Parameter mandatory</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </mandatory>
+      <name>
+        <disabled>0</disabled>
+        <name>name</name>
+        <number>1</number>
+        <prettyName>Parameter name</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </name>
+      <type>
+        <cache>0</cache>
+        <defaultValue>Unknown</defaultValue>
+        <disabled>0</disabled>
+        <displayType>input</displayType>
+        <freeText>allowed</freeText>
+        <largeStorage>1</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>type</name>
+        <number>5</number>
+        <picker>1</picker>
+        <prettyName>Parameter type</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator>|</separator>
+        <separators>|</separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>Unknown|Wiki</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </type>
+    </class>
+    <property>
+      <defaultValue/>
+    </property>
+    <property>
+      <description/>
+    </property>
+    <property>
+      <mandatory>0</mandatory>
+    </property>
+    <property>
+      <name>endDate</name>
+    </property>
+    <property>
+      <type>java.util.Date</type>
+    </property>
+  </object>
+</xwikidoc>

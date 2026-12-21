@@ -7,6 +7,7 @@ com.xwiki.analytics.internal.HttpClientBuilderFactory
 com.xwiki.analytics.internal.configuration.LastSeenAggregatorConfiguration
 com.xwiki.analytics.internal.configuration.LastSeenAggregatorConfigurationSource
 com.xwiki.analytics.internal.MatomoAnalyticsManager
+com.xwiki.analytics.internal.MatomoVisitorMapProvider
 com.xwiki.analytics.internal.MostViewedJsonNormaliser
 com.xwiki.analytics.internal.RowEvolutionJsonNormaliser
 com.xwiki.analytics.internal.VisitsJsonNormaliser

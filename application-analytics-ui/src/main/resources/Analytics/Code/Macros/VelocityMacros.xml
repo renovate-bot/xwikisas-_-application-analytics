@@ -339,5 +339,78 @@ API as it is faster
    $userReference
  #end
 #end
+##
+#macro(analytics_countryActions $parameter $countryCode)
+  &lt;div class="analyticsCountryActions"&gt;
+  #analytics_actions($parameter)
+    #if ($services.analytics.getCountryISO3Code($countryCode) != '')
+      &lt;div class="analyticsVisitorMapAction" data-country="$escapetool.xml($countryCode)"&gt;
+        &lt;a class="action btn" title="$escapetool.xml($services.localization.render('analytics.visitorMap.action.title'))"&gt;
+          &lt;span class="action-icon"&gt;$services.icon.renderHTML('world')&lt;/span&gt;
+        &lt;/a&gt;
+      &lt;/div&gt;
+    #end
+  &lt;/div&gt;
+#end
+
+## Displays a map of the visits per country, read from Matomo.
+## $date the date range, as expected by Matomo (yyyy-MM-dd,yyyy-MM-dd)
+## $country the ISO 3166-1 alpha-2 code of the country to display the regions of, or empty for the world map
+## $autoLoad whether to load the map when the page is loaded
+#macro (analytics_visitorMap $date $country $autoLoad)
+&lt;div class="analyticsVisitorMap"
+  data-request-page-url="$escapetool.xml($xwiki.getURL('Analytics.Code.Macros.VisitorMapJSON', 'get'))"
+  data-date="$escapetool.xml($date)" data-country="$escapetool.xml($country)"
+  data-auto-load="$autoLoad"&gt;
+  &lt;div class="analyticsVisitorMapToolbar"&gt;
+    &lt;button type="button" class="btn btn-default analyticsVisitorMapBack hidden"&gt;
+      $services.icon.renderHTML('arrow_left')
+      $escapetool.xml($services.localization.render('analytics.visitorMap.back'))
+    &lt;/button&gt;
+    &lt;strong class="analyticsVisitorMapTitle"&gt;&lt;/strong&gt;
+    &lt;select class="form-control analyticsVisitorMapMetric"
+      aria-label="$escapetool.xml($services.localization.render('analytics.visitorMap.metric'))"&gt;
+      #foreach ($metric in ['visits', 'actions', 'timeSpent'])
+        &lt;option value="$metric"&gt;$escapetool.xml($services.localization.render("analytics.visitorMap.metric.$metric"))&lt;/option&gt;
+      #end
+    &lt;/select&gt;
+  &lt;/div&gt;
+  &lt;p class="analyticsVisitorMapSummary"&gt;&lt;/p&gt;
+  &lt;div class="analyticsVisitorMapCanvas loading"&gt;&lt;/div&gt;
+  &lt;div class="analyticsVisitorMapLegend"&gt;&lt;/div&gt;
+  &lt;div class="box errormessage analyticsVisitorMapError hidden"&gt;&lt;/div&gt;
+&lt;/div&gt;
+#end
+
+#macro (analytics_visitorMapModal $date)
+  {{html clean="false"}}
+  &lt;div class="modal fade analyticsVisitorMapModal"
+    tabindex="-1"
+    role="dialog"
+    aria-label="$escapetool.xml($services.localization.render('analytics.visitorMap.modal.label'))"&gt;
+    &lt;div class="modal-dialog modal-lg"&gt;
+      &lt;div class="modal-content"&gt;
+        &lt;div class="modal-header"&gt;
+          &lt;button type="button"
+            class="close"
+            data-dismiss="modal"
+            aria-label="$escapetool.xml($services.localization.render('analytics.rowEvolution.modal.close'))"&gt;
+            &lt;span aria-hidden="true"&gt;&amp;times;&lt;/span&gt;
+          &lt;/button&gt;
+          &lt;h4 class="modal-title"&gt;$escapetool.xml($services.localization.render('analytics.visitorMap.modal.label'))&lt;/h4&gt;
+        &lt;/div&gt;
+        &lt;div class="modal-body"&gt;
+          #analytics_visitorMap($date, '', false)
+        &lt;/div&gt;
+        &lt;div class="modal-footer"&gt;
+          &lt;button type="button" class="btn btn-default" data-dismiss="modal"&gt;
+            $escapetool.xml($services.localization.render('analytics.rowEvolution.modal.close'))
+          &lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+  {{/html}}
+#end
 {{/velocity}}</content>
 </xwikidoc>

@@ -388,6 +388,8 @@
   #set ($discard = $xwiki.jsx.use('Analytics.Code.Macros.RowEvolution'))
   #set ($discard = $xwiki.ssx.use('Analytics.Code.Macros.RowEvolution'))
   #set ($discard = $xwiki.ssx.use('Analytics.Code.Macros.Country'))
+  #set ($discard = $xwiki.jsx.use('Analytics.Code.Macros.VisitorMap'))
+  #set ($discard = $xwiki.ssx.use('Analytics.Code.Macros.VisitorMap'))
   #set ($parameters = $escapetool.url({
     'resultPage': 'Analytics.Code.Macros.CountryJSON',
     'date': $date,
@@ -403,7 +405,7 @@
         {'id': 'visits', 'displayer': 'html'},
         {'id': 'userActions', 'displayer': 'html'},
         {'id': 'timeSpent', 'displayer': 'html'},
-        {'id': 'rowEvolution', 'filterable': false, 'sortable': false, 'displayer': 'html'}
+        {'id': 'actions', 'filterable': false, 'sortable': false, 'displayer': 'html'}
       ],
       'entryDescriptor': {
         'idProperty': 'pageTitle'
@@ -414,7 +416,7 @@
 
   {{liveData
     id="$macroId"
-    properties="country, visits, userActions, timeSpent, rowEvolution"
+    properties="country, visits, userActions, timeSpent, actions"
     source='liveTable'
     sourceParameters="$parameters"
     sort='visits:desc'
@@ -427,6 +429,8 @@
     'bounceCount': 'bounce_count'
   })
   #analytics_modalRowEvolution($rowEvolutionParams, 'Country', $macroId)
+
+  #analytics_visitorMapModal($date)
 #end
 #if ($services.licensing.licensor.hasLicensureForEntity(
   $services.model.createDocumentReference('', ['Analytics', 'Code'], 'ConfigurationClass')))

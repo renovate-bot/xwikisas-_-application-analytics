@@ -26,7 +26,9 @@ import javax.inject.Inject;
 import javax.inject.Named;
 import javax.inject.Singleton;
 
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.commons.lang3.tuple.Pair;
+import org.slf4j.Logger;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.script.service.ScriptService;
 import org.xwiki.stability.Unstable;
@@ -36,6 +38,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.xpn.xwiki.XWikiException;
 import com.xwiki.analytics.AnalyticsManager;
 import com.xwiki.analytics.configuration.AnalyticsConfiguration;
+import com.xwiki.analytics.internal.MatomoVisitorMapProvider;
 
 /**
  * Script service for the Analytics Application.
@@ -55,6 +58,12 @@ public class AnalyticsScriptService implements ScriptService
     @Inject
     @Named("Matomo")
     private AnalyticsManager analyticsManager;
+
+    @Inject
+    private MatomoVisitorMapProvider visitorMapProvider;
+
+    @Inject
+    private Logger logger;
 
     /**
      * Get data from the analytics API, in normalized JSON format.
@@ -101,6 +110,39 @@ public class AnalyticsScriptService implements ScriptService
         Map<String, String> filters, int pageSize, int pageCount) throws JsonProcessingException, XWikiException
     {
         return analyticsManager.handleData(hint, asc, sortField, filters, pageSize, pageCount);
+    }
+
+    /**
+     * Get one of the vector maps used by the Matomo "Visitor Map" widget, read from the configured Matomo server. The
+     * Matomo server must allow the XWiki server to access the {@code plugins/UserCountryMap/svg/} folder.
+     *
+     * @param name the name of the map: world or an ISO 3166-1 alpha-3 country code (e.g. DEU)
+     * @return a JSON object holding the viewBox of the map and its layers, or null if the map
+     *     name is not valid or the map could not be retrieved
+     * @since 1.3.4
+     */
+    public JsonNode getVisitorMap(String name)
+    {
+        if (!this.visitorMapProvider.isValidMapName(name)) {
+            return null;
+        }
+        try {
+            return this.visitorMapProvider.getMap(name);
+        } catch (Exception e) {
+            this.logger.warn("Failed to get the visitor map [{}]. Root cause is [{}].", name,
+                ExceptionUtils.getRootCauseMessage(e));
+            return null;
+        }
+    }
+
+    /**
+     * @param countryCode an ISO 3166-1 alpha-2 country code, as returned by Matomo (e.g. de)
+     * @return the matching ISO 3166-1 alpha-3 code DEU, or an empty string if the code is unknown
+     * @since 1.3.4
+     */
+    public String getCountryISO3Code(String countryCode)
+    {
+        return this.visitorMapProvider.getCountryISO3Code(countryCode);
     }
 
     /**

@@ -1,0 +1,149 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<!--
+ * See the NOTICE file distributed with this work for additional
+ * information regarding copyright ownership.
+ *
+ * This is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as
+ * published by the Free Software Foundation; either version 2.1 of
+ * the License, or (at your option) any later version.
+ *
+ * This software is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this software; if not, write to the Free
+ * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
+ * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
+-->
+
+<xwikidoc version="1.5" reference="Analytics.Code.Macros.VisitorMapJSON" locale="">
+  <web>Analytics.Code.Macros</web>
+  <name>VisitorMapJSON</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>VisitorMapJSON</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content>{{include reference='Analytics.Code.Macros.VelocityMacros'/}}
+
+{{velocity}}
+#macro (analytics_visitorMapRow $entry $code $name $row)
+  #set ($row = {
+    'code': $code,
+    'name': $name,
+    'visits': $entry.path('nb_visits').asLong(),
+    'actions': $entry.path('nb_actions').asLong(),
+    'timeSpent': $entry.path('sum_visit_length').asLong()
+  })
+#end
+
+#macro (analytics_visitorMapError $status $message)
+  #set ($discard = $response.setStatus($status))
+  #jsonResponse({'error': $message})
+#end
+
+#if ($xcontext.action == 'get')
+  #if (!$xwiki.hasAccessLevel('view', 'Analytics.WebHome'))
+    #analytics_visitorMapError(403, $services.localization.render('analytics.accessDenied'))
+  #elseif ("$!request.map" != '')
+    ## The vector map, read from the Matomo server (see Analytics.Code.Macros.VisitorMap).
+    #set ($map = $services.analytics.getVisitorMap($request.map))
+    #if ($map)
+      #jsonResponse($map)
+    #else
+      #analytics_visitorMapError(404, $services.localization.render('analytics.visitorMap.error.map'))
+    #end
+  #else
+    #set ($country = "$!request.country")
+    #set ($date = "$!request.date")
+    #if (!$date.matches('\d{4}-\d{2}-\d{2},\d{4}-\d{2}-\d{2}') || ($country != '' &amp;&amp; !$country.matches('[a-z]{2}')))
+      #analytics_visitorMapError(400, 'Invalid parameters.')
+    #else
+      #set ($results = {'rows': []})
+      #if ($country == '')
+        ## Visits per country.
+        #set ($analyticsResult = $services.analytics.makeRequest({
+          'period': 'range',
+          'date': $date,
+          'module': 'API',
+          'method': 'UserCountry.getCountry',
+          'format': 'json',
+          'filter_limit': '-1'
+        }, {}, 'MostViewedPages'))
+        #set ($total = {'visits': 0, 'actions': 0, 'timeSpent': 0})
+        #set ($unknown = {'visits': 0, 'actions': 0, 'timeSpent': 0})
+        #foreach ($entry in $analyticsResult)
+          #set ($code = $entry.path('code').asText())
+          #set ($iso3 = $services.analytics.getCountryISO3Code($code))
+          #analytics_visitorMapRow($entry, $code, $entry.path('label').asText(), $row)
+          #foreach ($metric in $total.keySet())
+            #set ($discard = $total.put($metric, $total.get($metric) + $row.get($metric)))
+          #end
+          #if ($iso3 == '')
+            ## Visits from an unknown location, or from a location that is not a country (e.g. Europe).
+            #foreach ($metric in $unknown.keySet())
+              #set ($discard = $unknown.put($metric, $unknown.get($metric) + $row.get($metric)))
+            #end
+          #else
+            #set ($discard = $row.put('iso3', $iso3))
+            #set ($discard = $results.rows.add($row))
+          #end
+        #end
+        #set ($discard = $results.put('total', $total))
+        #set ($discard = $results.put('unknown', $unknown))
+      #else
+        #set ($segment = "countryCode==$country")
+        #set ($countryResult = $services.analytics.makeRequest({
+          'period': 'range',
+          'date': $date,
+          'module': 'API',
+          'method': 'UserCountry.getCountry',
+          'format': 'json',
+          'segment': $segment
+        }, {}, 'MostViewedPages'))
+        #set ($countryRow = {'code': $country, 'name': $country.toUpperCase(), 'visits': 0, 'actions': 0, 'timeSpent': 0})
+        #foreach ($entry in $countryResult)
+          #if ($entry.path('code').asText() == $country)
+            #analytics_visitorMapRow($entry, $country, $entry.path('label').asText(), $row)
+            #set ($countryRow = $row)
+          #end
+        #end
+        #set ($discard = $countryRow.put('iso3', $services.analytics.getCountryISO3Code($country)))
+        #set ($discard = $results.put('country', $countryRow))
+        #set ($regionResult = $services.analytics.makeRequest({
+          'period': 'range',
+          'date': $date,
+          'module': 'API',
+          'method': 'UserCountry.getRegion',
+          'format': 'json',
+          'filter_limit': '-1',
+          'segment': $segment
+        }, {}, 'MostViewedPages'))
+        #foreach ($entry in $regionResult)
+          #set ($regionName = $entry.path('region_name').asText())
+          #if ($regionName == '')
+            #set ($regionName = $entry.path('label').asText())
+          #end
+          #analytics_visitorMapRow($entry, $entry.path('region').asText(), $regionName, $row)
+          #set ($discard = $results.rows.add($row))
+        #end
+      #end
+      #jsonResponse($results)
+    #end
+  #end
+#end
+{{/velocity}}
+</content>
+</xwikidoc>

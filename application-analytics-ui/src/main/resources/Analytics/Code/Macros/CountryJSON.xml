@@ -89,15 +89,17 @@
     #analytics_getTime($currentEntry.get('sum_visit_length').asInt())
     #if ($request.apiMethod != 'UserCountry.getCountry')
       #set ($country = $currentEntry.get('label').asText())
+      #set ($actions = "#analytics_actions($currentEntry.get('segment').asText())")
     #else
       #set ($country = "#analytics_countryFlag($flagAddress , $currentEntry.get('label').asText())")
+      #set ($actions = "#analytics_countryActions($currentEntry.get('segment').asText(), $currentEntry.path('code').asText())")
     #end
     #set ($discard = $results.rows.add({
       'country' : $country,
       'visits' :  $currentEntry.get('nb_visits').asText(),
       'userActions': $currentEntry.get('nb_actions').asText(),
       'timeSpent': $time,
-      'rowEvolution' : "#analytics_actions($currentEntry.get('segment').asText())"
+      'actions' : $actions
     }))
   #end
   #jsonResponse($results)

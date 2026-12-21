@@ -248,6 +248,7 @@ rendering.macro.webBrowserLanguage.startDate=Start date
 rendering.macro.webBrowserLanguage.endDate=End date
 
 ## Country
+analytics.country.header.actions=Actions
 analytics.country.header.rowEvolution=Evolution
 analytics.country.header.country=Country
 analytics.country.header.country.hint=The name of the country.
@@ -263,6 +264,28 @@ rendering.macro.country.description=Shows which country your visitors connected 
 rendering.macro.country.endDate=End date
 rendering.macro.country.name=Country
 rendering.macro.country.startDate=Start date
+
+## Visitor map
+analytics.visitorMap.action.title=Show the visitor map of this country
+analytics.visitorMap.back=World
+analytics.visitorMap.error.data=Failed to retrieve the visits from Matomo.
+analytics.visitorMap.error.map=The map could not be loaded from the Matomo server. Make sure that the XWiki server can access the plugins/UserCountryMap/svg/ folder of your Matomo installation.
+analytics.visitorMap.metric=Metric
+analytics.visitorMap.metric.actions=Actions
+analytics.visitorMap.metric.timeSpent=Time spent
+analytics.visitorMap.metric.visits=Visits
+analytics.visitorMap.modal.label=Visitor map
+analytics.visitorMap.parameter.label.endDate=End time of the date interval used for this macro
+analytics.visitorMap.parameter.label.startDate=Start time of the date interval used for this macro
+analytics.visitorMap.summary.country={2} from {1}: {0}
+analytics.visitorMap.summary.unknownCountry=({0} from an unknown location)
+analytics.visitorMap.summary.unknownRegion=({0} from an unknown region)
+analytics.visitorMap.summary.world={1}: {0}
+analytics.visitorMap.tooltip={0}: {1}
+rendering.macro.visitorMap.description=Shows on a map where your visitors connected from. Click on a country to see the visits per region.
+rendering.macro.visitorMap.endDate=End date
+rendering.macro.visitorMap.name=Visitor map
+rendering.macro.visitorMap.startDate=Start date
 
 ## VisitsOverview Macro
 analytics.visitsOverview.averageVisitDuration.option=Average visit duration
