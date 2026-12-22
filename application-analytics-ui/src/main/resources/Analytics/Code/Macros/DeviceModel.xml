@@ -274,7 +274,7 @@
   #set ($liveDataConfig= {
     'meta': {
       'propertyDescriptors': [
-        {'id': 'deviceModel', 'displayer': 'html'},
+        {'id': 'deviceModel', 'displayer': 'text'},
         {'id': 'visits', 'displayer': 'html'},
         {'id': 'nbOfActions', 'displayer': 'html'},
         {'id': 'timeSpent', 'displayer': 'html'},

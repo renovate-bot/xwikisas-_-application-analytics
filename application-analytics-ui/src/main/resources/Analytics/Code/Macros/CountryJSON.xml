@@ -88,7 +88,7 @@
     #set ($flagAddress = $address + "/" + $currentEntry.get('logo').asText())
     #analytics_getTime($currentEntry.get('sum_visit_length').asInt())
     #if ($request.apiMethod != 'UserCountry.getCountry')
-      #set ($country = $currentEntry.get('label').asText())
+      #set ($country = $escapetool.xml($currentEntry.get('label').asText()))
       #set ($actions = "#analytics_actions($currentEntry.get('segment').asText())")
     #else
       #set ($country = "#analytics_countryFlag($flagAddress , $currentEntry.get('label').asText())")

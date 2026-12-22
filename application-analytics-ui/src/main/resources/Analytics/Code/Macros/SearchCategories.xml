@@ -272,7 +272,7 @@
   #set ($liveDataConfig= {
     'meta': {
       'propertyDescriptors': [
-        {'id': 'category', 'displayer': 'html'},
+        {'id': 'category', 'displayer': 'text'},
         {'id': 'searches', 'displayer': 'html'},
         {'id': 'searchResultsPages', 'displayer': 'html'},
         {'id': 'rowEvolution', 'filterable': false, 'sortable': false, 'displayer': 'html'}

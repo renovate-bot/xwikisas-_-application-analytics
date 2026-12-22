@@ -84,7 +84,7 @@
 
 #macro(analytics_actions $parameter)
 &lt;div class="analyticsActions"&gt;
-  &lt;div class="analyticsRowEvolution"  data-row-identifier=$parameter&gt;
+  &lt;div class="analyticsRowEvolution" data-row-identifier="$escapetool.xml($parameter)"&gt;
     &lt;a class="action btn" title="$escapetool.xml($services.localization.render(
       'analytics.livedata.action.rowEvolution.title'))"&gt;
       &lt;span class="action-icon"&gt;$services.icon.renderHTML('eye')&lt;/span&gt;
@@ -278,10 +278,10 @@ API as it is faster
 #macro (analytics_countryFlag, $address, $name)
   &lt;div class="row"&gt;
     &lt;div class="col-xs-4"&gt;
-      &lt;img class="analytics_flag" src="$address"&gt;
+      &lt;img class="analytics_flag" src="$escapetool.xml($address)"&gt;
     &lt;/div&gt;
     &lt;div class="col-xs-8"&gt;
-      &lt;p&gt;$name&lt;/p&gt;
+      &lt;p&gt;$escapetool.xml($name)&lt;/p&gt;
     &lt;/div&gt;
   &lt;/div&gt;
 #end
@@ -334,9 +334,9 @@ API as it is faster
 #macro (analytics_getAvatar $userReference)
  #set ($userPage = $xwiki.getDocument($userReference))
  #if($xwiki.exists($userPage))
-     &lt;a href="$userPage.getURL()"&gt;$userPage.getName()&lt;/a&gt;
+     &lt;a href="$escapetool.xml($userPage.getURL())"&gt;$escapetool.xml($userPage.getName())&lt;/a&gt;
  #else
-   $userReference
+   $escapetool.xml($userReference)
  #end
 #end
 ##

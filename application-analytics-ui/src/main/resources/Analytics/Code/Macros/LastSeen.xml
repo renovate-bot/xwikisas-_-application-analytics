@@ -265,7 +265,7 @@
     'meta': {
       'propertyDescriptors': [
         {'id': 'label', 'displayer': 'html'},
-        {'id': 'serverDatePretty', 'displayer': 'html'}
+        {'id': 'serverDatePretty', 'displayer': 'text'}
       ],
       'entryDescriptor': {
         'idProperty': 'label'
