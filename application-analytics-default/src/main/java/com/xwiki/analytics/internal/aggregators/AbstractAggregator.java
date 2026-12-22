@@ -29,7 +29,7 @@ import java.util.Map;
 import javax.inject.Inject;
 
 import org.apache.http.client.methods.CloseableHttpResponse;
-import org.apache.http.client.methods.HttpGet;
+import org.apache.http.client.methods.HttpPost;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.util.EntityUtils;
 import org.slf4j.Logger;
@@ -39,6 +39,7 @@ import com.xwiki.analytics.Aggregator;
 import com.xwiki.analytics.configuration.AggregatorConfiguration;
 import com.xwiki.analytics.configuration.AnalyticsConfiguration;
 import com.xwiki.analytics.internal.HttpClientBuilderFactory;
+import com.xwiki.analytics.internal.MatomoRequests;
 import com.xwiki.analytics.internal.MatomoURIBuilder;
 
 /**
@@ -115,7 +116,8 @@ public abstract class AbstractAggregator implements Aggregator
     protected String makeHttpRequest(URI uniformResourceIdentifier)
     {
         try (CloseableHttpClient client = httpClientBuilderFactory.create()) {
-            HttpGet request = new HttpGet(uniformResourceIdentifier);
+            HttpPost request = new HttpPost(uniformResourceIdentifier);
+            request.setEntity(MatomoRequests.createTokenEntity(this.matomoServerConfig.getAuthenticationToken()));
             CloseableHttpResponse response = client.execute(request);
             return EntityUtils.toString(response.getEntity());
         } catch (IOException e) {

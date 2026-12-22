@@ -29,8 +29,12 @@ import javax.inject.Provider;
 
 import org.apache.http.HttpEntity;
 import org.apache.http.client.methods.CloseableHttpResponse;
+import org.apache.http.client.methods.HttpPost;
+import org.apache.http.client.methods.HttpUriRequest;
 import org.apache.http.impl.client.CloseableHttpClient;
+import org.apache.http.util.EntityUtils;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.slf4j.Logger;
 import org.xwiki.component.util.ReflectionUtils;
 import org.xwiki.test.junit5.mockito.ComponentTest;
@@ -47,6 +51,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import org.apache.http.HttpResponse;
 import org.apache.http.client.HttpClient;
 
@@ -99,6 +104,12 @@ public class MatomoAnalyticsManagerTest
         when(mockResponse.getEntity()).thenReturn(mockEntity);
         this.matomoAnalyticsManager.requestData(new HashMap<>(), new HashMap<>(), MostViewedJsonNormaliser.HINT);
         verify(this.jsonNormaliser).normaliseData(any(), eq(new HashMap<>()));
+
+        ArgumentCaptor<HttpUriRequest> requestCaptor = ArgumentCaptor.forClass(HttpUriRequest.class);
+        verify(mockClient).execute(requestCaptor.capture());
+        HttpPost request = (HttpPost) requestCaptor.getValue();
+        assertFalse(request.getURI().toString().contains("token"));
+        assertEquals("token_auth=token", EntityUtils.toString(request.getEntity()));
     }
 
     /**

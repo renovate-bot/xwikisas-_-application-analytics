@@ -31,7 +31,7 @@ import javax.inject.Singleton;
 
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.http.client.methods.CloseableHttpResponse;
-import org.apache.http.client.methods.HttpGet;
+import org.apache.http.client.methods.HttpPost;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.util.EntityUtils;
 import org.slf4j.Logger;
@@ -116,7 +116,6 @@ public class MatomoAnalyticsManager implements AnalyticsManager
             throw new RuntimeException(FAIL_RETRIEVE);
         }
         parameters.put("idSite", configuration.getIdSite());
-        parameters.put("token_auth", configuration.getAuthenticationToken());
         JsonNormaliser jsonNormaliser = this.selectNormaliser(jsonNormaliserHint);
         getJsonNormaliser(jsonNormaliserHint);
         return jsonNormaliser.normaliseData(executeHttpRequest(parameters), filters);
@@ -132,8 +131,9 @@ public class MatomoAnalyticsManager implements AnalyticsManager
     private String executeHttpRequest(Map<String, String> parameters) throws IOException
     {
         try (CloseableHttpClient client = httpClientBuilderFactory.create()) {
-            HttpGet request = new HttpGet(buildURI(parameters));
-            logger.debug("Executing request " + request.getRequestLine());
+            HttpPost request = new HttpPost(buildURI(parameters));
+            request.setEntity(MatomoRequests.createTokenEntity(configuration.getAuthenticationToken()));
+            logger.debug("Executing Matomo API request for method [{}]", parameters.get("method"));
             try (CloseableHttpResponse response = client.execute(request)) {
                 return EntityUtils.toString(response.getEntity());
             }

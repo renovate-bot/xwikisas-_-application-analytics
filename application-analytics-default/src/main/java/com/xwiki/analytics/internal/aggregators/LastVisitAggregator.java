@@ -86,7 +86,6 @@ public class LastVisitAggregator extends AbstractAggregator
         commonQueryParameters.put("module", "API");
         commonQueryParameters.put("format", "json");
         commonQueryParameters.put("idSite", this.matomoServerConfig.getIdSite());
-        commonQueryParameters.put("token_auth", this.matomoServerConfig.getAuthenticationToken());
         commonQueryParameters.put("period", "range");
         commonQueryParameters.put("date", this.computeInterval(aggregatorConfiguration));
 
