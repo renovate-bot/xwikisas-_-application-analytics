@@ -83,7 +83,7 @@
     "reqNo": $numbertool.toNumber($request.reqNo).intValue(),
     "rows": []
   })
-  #set ($address = $services.analytics.getConfiguration().getRequestAddress())
+  #set ($address = $services.analytics.requestAddress)
   #foreach ($currentEntry in $resultList)
     #set ($flagAddress = $address + "/" + $currentEntry.get('logo').asText())
     #analytics_getTime($currentEntry.get('sum_visit_length').asInt())

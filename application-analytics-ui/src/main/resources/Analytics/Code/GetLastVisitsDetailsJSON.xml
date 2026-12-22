@@ -38,7 +38,7 @@
   <hidden>true</hidden>
   <content>{{velocity}}
 #if ($xcontext.action == 'get')
-  #set ($enabled = $services.analytics.configuration.enabled)
+  #set ($enabled = $services.analytics.enabled)
   #if (!$enabled)
     #jsonResponse({'status': 'trackingDisabled'})
   #else

@@ -164,9 +164,8 @@
     </property>
     <property>
       <content>{{velocity}}
-#set ($configuration = $services.analytics.configuration)
-#set ($trackingCode = $configuration.trackingCode)
-#set ($enabled = $configuration.enabled)
+#set ($trackingCode = $services.analytics.trackingCode)
+#set ($enabled = $services.analytics.enabled)
 #if ($trackingCode &amp;&amp; $enabled)
   {{html clean="false"}}
     $trackingCode

@@ -24,6 +24,7 @@ import java.util.Map;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.commons.lang3.exception.ExceptionUtils;
@@ -31,10 +32,14 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.slf4j.Logger;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.script.service.ScriptService;
+import org.xwiki.security.authorization.AccessDeniedException;
+import org.xwiki.security.authorization.AuthorizationManager;
+import org.xwiki.security.authorization.Right;
 import org.xwiki.stability.Unstable;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 import com.xwiki.analytics.AnalyticsManager;
 import com.xwiki.analytics.configuration.AnalyticsConfiguration;
@@ -65,6 +70,12 @@ public class AnalyticsScriptService implements ScriptService
     @Inject
     private Logger logger;
 
+    @Inject
+    private AuthorizationManager authorizationManager;
+
+    @Inject
+    private Provider<XWikiContext> contextProvider;
+
     /**
      * Get data from the analytics API, in normalized JSON format.
      *
@@ -75,7 +86,9 @@ public class AnalyticsScriptService implements ScriptService
      * @return a normalized JSON format
      */
     public JsonNode makeRequest(Map<String, String> parameters, Map<String, String> filters, String jsonNormaliserHint)
+        throws AccessDeniedException
     {
+        checkAuthorIsAdmin();
         try {
             return analyticsManager.requestData(parameters, filters, jsonNormaliserHint);
         } catch (Exception e) {
@@ -87,9 +100,11 @@ public class AnalyticsScriptService implements ScriptService
      * Endpoint for all the aggregator jobs.
      *
      * @param hint for which aggregator you want to use
+     * @throws AccessDeniedException if the author of the calling script is not an administrator of the current wiki
      */
-    public void aggregate(String hint)
+    public void aggregate(String hint) throws AccessDeniedException
     {
+        checkAuthorIsAdmin();
         analyticsManager.aggregate(hint);
     }
 
@@ -105,10 +120,13 @@ public class AnalyticsScriptService implements ScriptService
      * @return a list with jsons
      * @throws JsonProcessingException thrown if the dataSource doesn't store the data in JSON format
      * @throws XWikiException
+     * @throws AccessDeniedException if the author of the calling script is not an administrator of the current wiki
      */
     public Pair<Integer, List<JsonNode>> handleData(String hint, String asc, String sortField,
-        Map<String, String> filters, int pageSize, int pageCount) throws JsonProcessingException, XWikiException
+        Map<String, String> filters, int pageSize, int pageCount)
+        throws JsonProcessingException, XWikiException, AccessDeniedException
     {
+        checkAuthorIsAdmin();
         return analyticsManager.handleData(hint, asc, sortField, filters, pageSize, pageCount);
     }
 
@@ -146,10 +164,35 @@ public class AnalyticsScriptService implements ScriptService
     }
 
     /**
-     * @return the analytics configuration.
+     * @return true, if the tracking is enabled in the application configuration
+     * @since 1.4.0
      */
-    public AnalyticsConfiguration getConfiguration()
+    public boolean isEnabled()
     {
-        return configuration;
+        return this.configuration.isEnabled();
+    }
+
+    /**
+     * @return the tracking code that is added to every page.
+     * @since 1.4.0
+     */
+    public String getTrackingCode()
+    {
+        return this.configuration.getTrackingCode();
+    }
+
+    /**
+     * @return the address of the Matomo server
+     * @since 1.4.0
+     */
+    public String getRequestAddress()
+    {
+        return this.configuration.getRequestAddress();
+    }
+
+    private void checkAuthorIsAdmin() throws AccessDeniedException
+    {
+        XWikiContext xcontext = this.contextProvider.get();
+        this.authorizationManager.checkAccess(Right.ADMIN, xcontext.getAuthorReference(), xcontext.getWikiReference());
     }
 }
