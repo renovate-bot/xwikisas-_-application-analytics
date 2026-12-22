@@ -23,12 +23,14 @@ import java.io.IOException;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import javax.inject.Inject;
 import javax.inject.Named;
 import javax.inject.Provider;
 import javax.inject.Singleton;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.http.client.methods.CloseableHttpResponse;
 import org.apache.http.client.methods.HttpPost;
@@ -61,6 +63,32 @@ import com.xwiki.analytics.internal.aggregators.AggregatorDispatcher;
 public class MatomoAnalyticsManager implements AnalyticsManager
 {
     private static final String FAIL_RETRIEVE = "Error occurred while retrieving Matomo statistic results.";
+
+    private static final String METHOD = "method";
+
+    /**
+     * The methods used by the analytics app to interact with Matomo.
+     */
+    private static final Set<String> ALLOWED_METHODS = Set.of(
+        "Actions.getPageUrl",
+        "Actions.getPageUrls",
+        "Actions.getPageUrlsFollowingSiteSearch",
+        "Actions.getSiteSearchCategories",
+        "Actions.getSiteSearchKeywords",
+        "DevicesDetection.getBrand",
+        "DevicesDetection.getBrowserEngines",
+        "DevicesDetection.getBrowsers",
+        "DevicesDetection.getModel",
+        "DevicesDetection.getOsVersions",
+        "DevicesDetection.getType",
+        "Live.getLastVisitsDetails",
+        "Resolution.getConfiguration",
+        "Resolution.getResolution",
+        "UserCountry.getCountry",
+        "UserLanguage.getLanguage",
+        "VisitFrequency.get",
+        "VisitsSummary.get"
+    );
 
     @Inject
     private Logger logger;
@@ -115,6 +143,12 @@ public class MatomoAnalyticsManager implements AnalyticsManager
             logger.warn("Parameters must not be null.");
             throw new RuntimeException(FAIL_RETRIEVE);
         }
+        String method = StringUtils.trim(parameters.get(METHOD));
+        if (!ALLOWED_METHODS.contains(method)) {
+            logger.error("The Matomo API method [{}] is not allowed.", method);
+            throw new RuntimeException(FAIL_RETRIEVE);
+        }
+        parameters.put(METHOD, method);
         parameters.put("idSite", configuration.getIdSite());
         JsonNormaliser jsonNormaliser = this.selectNormaliser(jsonNormaliserHint);
         getJsonNormaliser(jsonNormaliserHint);

@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.inject.Named;
 import javax.inject.Provider;
@@ -102,8 +103,11 @@ public class MatomoAnalyticsManagerTest
         when(this.builderFactory.create()).thenReturn(mockClient);
         when(mockClient.execute(any())).thenReturn(mockResponse);
         when(mockResponse.getEntity()).thenReturn(mockEntity);
-        this.matomoAnalyticsManager.requestData(new HashMap<>(), new HashMap<>(), MostViewedJsonNormaliser.HINT);
+        Map<String, String> parameters = new HashMap<>();
+        parameters.put("method", " Actions.getPageUrls ");
+        this.matomoAnalyticsManager.requestData(parameters, new HashMap<>(), MostViewedJsonNormaliser.HINT);
         verify(this.jsonNormaliser).normaliseData(any(), eq(new HashMap<>()));
+        assertEquals("Actions.getPageUrls", parameters.get("method"));
 
         ArgumentCaptor<HttpUriRequest> requestCaptor = ArgumentCaptor.forClass(HttpUriRequest.class);
         verify(mockClient).execute(requestCaptor.capture());
@@ -141,7 +145,8 @@ public class MatomoAnalyticsManagerTest
         when(this.configuration.getIdSite()).thenReturn("3");
         when(this.jsonNormalizerProvider.get()).thenReturn(new ArrayList<>());
         RuntimeException exception = assertThrows(RuntimeException.class, () -> {
-            matomoAnalyticsManager.requestData(new HashMap<>(), new HashMap<>(), "RANDOM_NORMALISER");
+            matomoAnalyticsManager.requestData(new HashMap<>(Map.of("method", "VisitsSummary.get")), new HashMap<>(),
+                "RANDOM_NORMALISER");
         });
         assertEquals("Error occurred while retrieving Matomo statistic results.", exception.getMessage());
         verify(logger).warn("There is no JSON normalizer associated with the [{}] hint you provided.",
