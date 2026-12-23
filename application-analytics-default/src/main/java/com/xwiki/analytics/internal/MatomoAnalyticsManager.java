@@ -85,9 +85,12 @@ public class MatomoAnalyticsManager implements AnalyticsManager
         "Resolution.getConfiguration",
         "Resolution.getResolution",
         "UserCountry.getCountry",
+        "UserCountry.getRegion",
         "UserLanguage.getLanguage",
         "VisitFrequency.get",
-        "VisitsSummary.get"
+        "VisitsSummary.get",
+        "VisitsSummary.getUniqueVisitors",
+        "VisitsSummary.getVisits"
     );
 
     @Inject
@@ -167,7 +170,7 @@ public class MatomoAnalyticsManager implements AnalyticsManager
         try (CloseableHttpClient client = httpClientBuilderFactory.create()) {
             HttpPost request = new HttpPost(buildURI(parameters));
             request.setEntity(MatomoRequests.createTokenEntity(configuration.getAuthenticationToken()));
-            logger.debug("Executing Matomo API request for method [{}]", parameters.get("method"));
+            logger.debug("Executing Matomo API request for method [{}]", parameters.get(METHOD));
             try (CloseableHttpResponse response = client.execute(request)) {
                 return EntityUtils.toString(response.getEntity());
             }

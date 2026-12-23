@@ -198,7 +198,7 @@
       </title>
     </class>
     <property>
-      <content>{{country startDate="2024/03/31 12:27" endDate="2024/04/26 12:27"/}}</content>
+      <content>{{country/}}</content>
     </property>
     <property>
       <position>1, 5</position>

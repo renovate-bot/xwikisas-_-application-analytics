@@ -23,7 +23,6 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.HashMap;
@@ -46,7 +45,6 @@ import com.sun.net.httpserver.HttpServer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -123,8 +121,13 @@ class HttpClientBuilderFactoryTest
 
     private String get() throws IOException
     {
+        return get(TARGET);
+    }
+
+    private String get(String target) throws IOException
+    {
         try (CloseableHttpClient client = this.factory.create();
-            CloseableHttpResponse response = client.execute(new HttpGet(TARGET))) {
+            CloseableHttpResponse response = client.execute(new HttpGet(target))) {
             return EntityUtils.toString(response.getEntity());
         }
     }
@@ -153,12 +156,27 @@ class HttpClientBuilderFactoryTest
     }
 
     @Test
-    void createHonorsJVMNonProxyHosts()
+    void createHonorsJVMNonProxyHosts() throws IOException
     {
-        System.setProperty("http.nonProxyHosts", "localhost|*.invalid");
+        // Don't rely on DNS failing for the target host: some networks resolve any name (e.g. wildcard search
+        // domains). Use a second local server instead, that is reached directly when the proxy is bypassed.
+        HttpServer targetServer = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        targetServer.createContext("/", exchange -> {
+            byte[] body = "direct".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(body);
+            }
+            exchange.close();
+        });
+        targetServer.start();
+        try {
+            System.setProperty("http.nonProxyHosts", "127.0.0.1|*.invalid");
 
-        // The request is made directly, and the target host doesn't exist.
-        assertThrows(UnknownHostException.class, this::get);
-        assertTrue(this.receivedRequests.isEmpty());
+            assertEquals("direct", get("http://127.0.0.1:" + targetServer.getAddress().getPort() + "/index.php"));
+            assertTrue(this.receivedRequests.isEmpty());
+        } finally {
+            targetServer.stop(0);
+        }
     }
 }

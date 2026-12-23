@@ -35,6 +35,8 @@ import org.apache.http.client.methods.HttpUriRequest;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.util.EntityUtils;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.slf4j.Logger;
 import org.xwiki.component.util.ReflectionUtils;
@@ -48,6 +50,7 @@ import com.xwiki.analytics.configuration.AnalyticsConfiguration;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -114,6 +117,49 @@ public class MatomoAnalyticsManagerTest
         HttpPost request = (HttpPost) requestCaptor.getValue();
         assertFalse(request.getURI().toString().contains("token"));
         assertEquals("token_auth=token", EntityUtils.toString(request.getEntity()));
+    }
+
+    /**
+     * Methods requested by the UI: the visits per region of a country (visitor map) and the views / unique views
+     * (visits overview chart).
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "UserCountry.getRegion", "VisitsSummary.getVisits", "VisitsSummary.getUniqueVisitors" })
+    void requestDataWithMethodUsedByTheUI(String method) throws IOException
+    {
+        CloseableHttpClient mockClient = mock(CloseableHttpClient.class);
+        CloseableHttpResponse mockResponse = mock(CloseableHttpResponse.class);
+        when(this.configuration.getAuthenticationToken()).thenReturn("token");
+        when(this.configuration.getRequestAddress()).thenReturn("https://matomo-url/");
+        when(this.configuration.getIdSite()).thenReturn("3");
+        when(this.jsonNormalizerProvider.get()).thenReturn(List.of(this.jsonNormaliser));
+        when(this.jsonNormaliser.getIdentifier()).thenReturn(MostViewedJsonNormaliser.HINT);
+        when(this.builderFactory.create()).thenReturn(mockClient);
+        when(mockClient.execute(any())).thenReturn(mockResponse);
+        when(mockResponse.getEntity()).thenReturn(mock(HttpEntity.class));
+
+        this.matomoAnalyticsManager.requestData(new HashMap<>(Map.of("method", method)),
+            new HashMap<>(), MostViewedJsonNormaliser.HINT);
+
+        verify(mockClient).execute(any());
+        verify(this.jsonNormaliser).normaliseData(any(), eq(new HashMap<>()));
+    }
+
+    /**
+     * Methods that are not used by the application must not be sent to Matomo.
+     */
+    @Test
+    void requestDataWithNotAllowedMethod() throws IOException
+    {
+        ReflectionUtils.setFieldValue(this.matomoAnalyticsManager, "logger", this.logger);
+
+        RuntimeException exception = assertThrows(RuntimeException.class,
+            () -> this.matomoAnalyticsManager.requestData(new HashMap<>(Map.of("method", "UsersManager.getUsers")),
+                new HashMap<>(), MostViewedJsonNormaliser.HINT));
+
+        assertEquals("Error occurred while retrieving Matomo statistic results.", exception.getMessage());
+        verify(this.logger).error("The Matomo API method [{}] is not allowed.", "UsersManager.getUsers");
+        verify(this.builderFactory, never()).create();
     }
 
     /**

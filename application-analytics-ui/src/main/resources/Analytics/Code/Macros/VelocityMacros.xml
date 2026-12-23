@@ -47,7 +47,8 @@
   #else
     #set ($startDate = $xcontext.macro.params.startDate.toString())
     #set ($endDate = $xcontext.macro.params.endDate.toString())
-    #set ($dateFormat = $xwiki.getXWikiPreference("dateformat"))
+    ## Same default as XWiki#formatDate when the wiki doesn't define a date format.
+    #set ($dateFormat = $xwiki.getXWikiPreference('dateformat', 'yyyy/MM/dd HH:mm'))
   #end
   #set ($startDateObj = $datetool.toDate($dateFormat, $startDate))
   #set ($startDate = $datetool.format('yyyy-MM-dd', $startDateObj))
